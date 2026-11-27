@@ -12,7 +12,7 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - ecommerce-net
-    restart: unless-stopped
+    restart: "no"
 
 networks:
   # Mọi file thành phần khai báo giống nhau để compose gộp thành một mạng chung.

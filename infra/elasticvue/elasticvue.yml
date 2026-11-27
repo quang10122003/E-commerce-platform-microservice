@@ -6,7 +6,7 @@ services:
       - "8090:8080"
     networks:
       - ecommerce-net
-    restart: unless-stopped
+    restart: "no"
 
 networks:
   # Mọi file thành phần khai báo giống nhau để compose gộp thành một mạng chung.

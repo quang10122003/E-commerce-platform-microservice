@@ -16,7 +16,7 @@ services:
       - grafana-data:/var/lib/grafana
     networks:
       - ecommerce-net
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   # Giữ tên volume cũ của project ecommerce-monitoring để không mất cấu hình Grafana đã lưu.

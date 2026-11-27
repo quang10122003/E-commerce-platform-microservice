@@ -18,7 +18,7 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - ecommerce-net
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   # Giữ tên volume cũ của project ecommerce-monitoring để không mất số liệu đã thu thập.

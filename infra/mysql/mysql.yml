@@ -19,7 +19,7 @@ services:
       retries: 12
       # Lần đầu còn chạy init.sql nên cho thêm thời gian trước khi tính lỗi.
       start_period: 60s
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   # Dùng lại volume của container MySQL hiện tại để giữ nguyên dữ liệu.

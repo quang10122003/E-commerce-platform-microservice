@@ -28,7 +28,7 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
-    restart: on-failure
+    restart: "no"
 
 networks:
   # Khai báo giống infra: chạy chung thì gộp một mạng, chạy riêng thì dùng lại mạng đã có hoặc tự tạo.
