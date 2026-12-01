@@ -5,14 +5,14 @@ import com.example.notification.application.service.UserNotificationApplicationS
 import com.example.notification.application.dto.event.CheckoutSucceededNotification;
 import com.example.notification.application.port.out.objectMapper.ObjectMapperPort;
 import com.example.notification.application.service.CheckoutNotificationApplicationService;
-import com.example.notification.application.service.NotificationApplicationService;
+import com.example.notification.application.service.EmailNotificationApplicationService;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CheckoutSucceededEventHandler implements EventHandler<String> {
     private final ObjectMapperPort objectMapperPort;
     private final CheckoutNotificationApplicationService notificationService;
-    private final NotificationApplicationService emailService;
+    private final EmailNotificationApplicationService emailService;
     private final UserNotificationApplicationService userNotificationApplicationService;
 
     @Override

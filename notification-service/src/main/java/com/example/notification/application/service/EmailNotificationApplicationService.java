@@ -17,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @RequiredArgsConstructor
 @Slf4j
-public class NotificationApplicationService
+public class EmailNotificationApplicationService
         implements SendEmailUserRegisteredUseCase {
 
     private final EmailSenderPort emailSenderPort;

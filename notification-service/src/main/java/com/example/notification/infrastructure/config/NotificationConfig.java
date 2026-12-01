@@ -10,7 +10,7 @@ import com.example.notification.application.dto.template.OrderCancelledByShopEma
 import com.example.notification.application.dto.template.OrderStatusChangedEmailTemplate;
 import com.example.notification.application.strategy.EventHandler;
 import com.example.notification.application.strategy.event.UserRegisteredEventHandler;
-import com.example.notification.application.service.NotificationApplicationService;
+import com.example.notification.application.service.EmailNotificationApplicationService;
 import com.example.notification.application.service.AuthEventApplicationService;
 import com.example.notification.application.port.in.ProcessAuthEventUseCase;
 import com.example.notification.application.port.in.ProcessOrderEventUseCase;
@@ -113,23 +113,23 @@ public class NotificationConfig {
     }
 
     @Bean
-    NotificationApplicationService sendEmailUserRegisteredUseCase(
+    EmailNotificationApplicationService sendEmailUserRegisteredUseCase(
             EmailSenderPort emailSenderPort,
             UserRegisteredEmailTemplate template,
             CheckoutSucceededEmailTemplate checkoutTemplate,
             OrderCancelledByShopEmailTemplate orderCancelledByShopTemplate,
             OrderStatusChangedEmailTemplate orderStatusChangedTemplate
     ) {
-        return new NotificationApplicationService(emailSenderPort, template, checkoutTemplate, orderCancelledByShopTemplate,
+        return new EmailNotificationApplicationService(emailSenderPort, template, checkoutTemplate, orderCancelledByShopTemplate,
                 orderStatusChangedTemplate);
     }
 
     @Bean
     UserRegisteredEventHandler userRegisteredEventHandler(
-            NotificationApplicationService notificationApplicationService,
+            EmailNotificationApplicationService emailNotificationApplicationService,
             ObjectMapperPort objectMapperPort
     ) {
-        return new UserRegisteredEventHandler(notificationApplicationService, objectMapperPort);
+        return new UserRegisteredEventHandler(emailNotificationApplicationService, objectMapperPort);
     }
 
     @Bean
@@ -145,7 +145,7 @@ public class NotificationConfig {
     @Bean
     CheckoutSucceededEventHandler checkoutSucceededEventHandler(
             ObjectMapperPort objectMapperPort, CheckoutNotificationApplicationService service,
-            NotificationApplicationService emailService,
+            EmailNotificationApplicationService emailService,
             UserNotificationApplicationService userNotificationApplicationService) {
         return new CheckoutSucceededEventHandler(objectMapperPort, service, emailService,
                 userNotificationApplicationService);
@@ -181,7 +181,7 @@ public class NotificationConfig {
     // Gửi mail cho người mua khi Order Service phát event shop hủy đơn.
     @Bean
     OrderCancelledByShopEventHandler orderCancelledByShopEventHandler(
-            ObjectMapperPort objectMapperPort, NotificationApplicationService emailService,
+            ObjectMapperPort objectMapperPort, EmailNotificationApplicationService emailService,
             UserNotificationApplicationService userNotificationApplicationService) {
         return new OrderCancelledByShopEventHandler(objectMapperPort, emailService, userNotificationApplicationService);
     }
@@ -200,7 +200,7 @@ public class NotificationConfig {
     // Gửi mail cho người mua khi shop xác nhận đơn hoặc giao cho đơn vị vận chuyển.
     @Bean
     OrderStatusChangedEventHandler orderStatusChangedEventHandler(
-            ObjectMapperPort objectMapperPort, NotificationApplicationService emailService,
+            ObjectMapperPort objectMapperPort, EmailNotificationApplicationService emailService,
             UserNotificationApplicationService userNotificationApplicationService) {
         return new OrderStatusChangedEventHandler(objectMapperPort, emailService, userNotificationApplicationService);
     }
