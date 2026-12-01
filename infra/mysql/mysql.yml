@@ -24,7 +24,6 @@ services:
 volumes:
   # Dùng lại volume của container MySQL hiện tại để giữ nguyên dữ liệu.
   mysql-data:
-    name: mysql-data
 
 networks:
   # Mọi file thành phần khai báo giống nhau để compose gộp thành một mạng chung.
