@@ -41,6 +41,12 @@ import com.example.producr_service.application.registry.FlashSaleCampaignStatuRe
 import com.example.producr_service.application.strategy.FlashSaleCampaign.FlashSaleCampaignStatuHandler;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.UUID;
+import com.example.producr_service.application.constant.Constant;
+import com.example.producr_service.application.dto.outbox.FlashSaleCampaignCreatedOutboxPayload;
+import com.example.producr_service.application.dto.outbox.FlashSaleCampaignPublishedOutboxPayload;
+import com.example.producr_service.application.dto.outbox.OutboxEventDto;
+import com.example.producr_service.application.port.out.outbox.OutboxPort;
 
 public class FlashSaleCampaignService implements GetAdminFlashSaleCampaignDetailUseCase, GetCurrentFlashSaleCampaignUseCase, CreateFlashSaleCampaignUseCase, GetFlashSaleCampaignsUseCase, CancelFlashSaleCampaignUseCase, GetShopFlashSaleCampaignsUseCase, GetShopFlashSaleCampaignDetailUseCase, GetShopCompletedFlashSaleCampaignsUseCase,
         ProcessFlashSaleCampaignStatusUseCase {
@@ -49,16 +55,19 @@ public class FlashSaleCampaignService implements GetAdminFlashSaleCampaignDetail
     private final Clock clock;
     private final ShopAccessService shopAccessService;
     private final FlashSaleCampaignStatuRegistry flashSaleCampaignStatuRegistry;
+    private final OutboxPort outboxPort;
 
     public FlashSaleCampaignService(CurrentUserPort currentUserPort,
                                     FlashSaleCampaignRepositoryPort flashSaleCampaignRepositoryPort,
                                     Clock clock, ShopAccessService shopAccessService,
-                                    FlashSaleCampaignStatuRegistry flashSaleCampaignStatuRegistry) {
+                                    FlashSaleCampaignStatuRegistry flashSaleCampaignStatuRegistry,
+                                    OutboxPort outboxPort) {
         this.currentUserPort = currentUserPort;
         this.flashSaleCampaignRepositoryPort = flashSaleCampaignRepositoryPort;
         this.clock = clock;
         this.shopAccessService = shopAccessService;
         this.flashSaleCampaignStatuRegistry = flashSaleCampaignStatuRegistry;
+        this.outboxPort = outboxPort;
     }
 
     @Override
@@ -206,7 +215,18 @@ public class FlashSaleCampaignService implements GetAdminFlashSaleCampaignDetail
             throw new BusinessException(ProductError.FLASH_SALE_SCHEDULE_CONFLICT);
         }
 
-        flashSaleCampaignRepositoryPort.save(campaign);
+        Long campaignId = flashSaleCampaignRepositoryPort.save(campaign);
+        UUID eventId = UUID.randomUUID();
+        outboxPort.save(new OutboxEventDto(
+                eventId,
+                Constant.FLASH_SALE_CAMPAIGN,
+                String.valueOf(campaignId),
+                FlashSaleCampaignCreatedOutboxPayload.EVENT_TYPE,
+                new FlashSaleCampaignCreatedOutboxPayload(eventId, FlashSaleCampaignCreatedOutboxPayload.EVENT_TYPE,
+                        campaignId, campaign.getName(), campaign.getRegistrationDeadline(), campaign.getStartsAt(),
+                        campaign.getEndsAt(), now),
+                now
+        ));
     }
 
     @Transactional(readOnly = true)
@@ -236,6 +256,16 @@ public class FlashSaleCampaignService implements GetAdminFlashSaleCampaignDetail
         }
         // Chỉ gọi saveStatus vì aggregate không có items; gọi save có thể xóa toàn bộ đăng ký.
         flashSaleCampaignRepositoryPort.saveStatus(campaignId, saleCampaign.getStatus());
+        if (previousStatus == FlashSaleCampaignStatus.DRAFT
+                && saleCampaign.getStatus() == FlashSaleCampaignStatus.PUBLISHED) {
+            LocalDateTime occurredAt = LocalDateTime.now(clock);
+            UUID eventId = UUID.randomUUID();
+            FlashSaleCampaignPublishedOutboxPayload event = new FlashSaleCampaignPublishedOutboxPayload(
+                    eventId, FlashSaleCampaignPublishedOutboxPayload.EVENT_TYPE, saleCampaign.getId(),
+                    saleCampaign.getName(), saleCampaign.getStartsAt(), saleCampaign.getEndsAt(), occurredAt);
+            outboxPort.save(new OutboxEventDto(eventId, Constant.FLASH_SALE_CAMPAIGN,
+                    campaignId.toString(), event.eventType(), event, occurredAt));
+        }
         return Optional.of(new FlashSaleCampaignStatusTransition(previousStatus, saleCampaign.getStatus()));
     }
 }

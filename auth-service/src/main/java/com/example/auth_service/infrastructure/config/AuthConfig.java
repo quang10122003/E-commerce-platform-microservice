@@ -11,7 +11,11 @@ import com.example.auth_service.application.service.ShopRequestService;
 import com.example.auth_service.application.strategy.outbox.StoredFilesDeleteOutboxHandler;
 import com.example.auth_service.application.port.out.OrderActivityPort;
 import com.example.auth_service.application.strategy.outbox.ShopLockChangedOutboxHandler;
+import com.example.auth_service.application.strategy.outbox.ShopRequestApprovedOutboxHandler;
+import com.example.auth_service.application.strategy.outbox.ShopRequestCreatedOutboxHandler;
+import com.example.auth_service.application.strategy.outbox.ShopRequestRejectedOutboxHandler;
 import com.example.auth_service.application.strategy.outbox.UserDeletedOutboxHandler;
+import com.example.auth_service.application.strategy.outbox.UserLockChangedOutboxHandler;
 import com.example.auth_service.application.port.in.ChecktokenUseCase;
 import com.example.auth_service.application.port.in.LoginUseCase;
 import com.example.auth_service.application.port.in.LogoutUserCase;
@@ -28,6 +32,7 @@ import com.example.auth_service.application.service.AuthOutboxStatusService;
 import com.example.auth_service.application.service.AuthServiceInternal;
 import com.example.auth_service.application.service.UserService;
 import com.example.auth_service.application.port.out.AuthEventPublisherPort;
+import com.example.auth_service.application.port.out.OutboxEventPort;
 import com.example.auth_service.application.registry.OutboxEventHandlerRegistry;
 import com.example.auth_service.application.DTO.OutboxEventDto;
 import com.example.auth_service.application.strategy.EventHandler;
@@ -91,6 +96,11 @@ public class AuthConfig {
     @Bean
     EventHandler<OutboxEventDto> shopLockChangedOutboxHandler(AuthEventPublisherPort authEventPublisherPort) {
         return new ShopLockChangedOutboxHandler(authEventPublisherPort);
+    }
+
+    @Bean
+    EventHandler<OutboxEventDto> userLockChangedOutboxHandler(AuthEventPublisherPort authEventPublisherPort) {
+        return new UserLockChangedOutboxHandler(authEventPublisherPort);
     }
 
     @Bean(name = {"authServiceInternal", "getPublicShopInfoUseCase", "internalGetUserInfoUseCase"})
@@ -190,8 +200,24 @@ public class AuthConfig {
             "getShopRequestsUseCase", "approveShopRequestUseCase", "rejectShopRequestUseCase"})
     ShopRequestService shopRequestService(ShopRequestRepositoryPort shopRequestRepositoryPort,
                                           UserRepositoryPort userRepositoryPort, TokenServicePort tokenServicePort,
-                                          RoleRepositoryPort roleRepositoryPort, Clock clock) {
+                                          RoleRepositoryPort roleRepositoryPort, OutboxEventPort outboxEventPort,
+                                          Clock clock) {
         return new ShopRequestService(shopRequestRepositoryPort, userRepositoryPort, tokenServicePort,
-                roleRepositoryPort, clock);
+                roleRepositoryPort, outboxEventPort, clock);
+    }
+
+    @Bean
+    ShopRequestApprovedOutboxHandler shopRequestApprovedOutboxHandler(AuthEventPublisherPort authEventPublisherPort) {
+        return new ShopRequestApprovedOutboxHandler(authEventPublisherPort);
+    }
+
+    @Bean
+    ShopRequestCreatedOutboxHandler shopRequestCreatedOutboxHandler(AuthEventPublisherPort authEventPublisherPort) {
+        return new ShopRequestCreatedOutboxHandler(authEventPublisherPort);
+    }
+
+    @Bean
+    ShopRequestRejectedOutboxHandler shopRequestRejectedOutboxHandler(AuthEventPublisherPort authEventPublisherPort) {
+        return new ShopRequestRejectedOutboxHandler(authEventPublisherPort);
     }
 }

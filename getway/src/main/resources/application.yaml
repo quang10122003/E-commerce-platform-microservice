@@ -30,7 +30,7 @@ spring:
             - id: notification-sse
               uri: lb://notification-service
               predicates:
-                - Path=/api/notifications/checkouts/*/stream
+                - Path=/api/notifications/checkouts/*/stream,/api/notifications/stream
 
             # WebSocket upgrade đi riêng, không bọc response hoặc xử lý frame như HTTP JSON.
             - id: notification-websocket
@@ -42,7 +42,7 @@ spring:
             - id: notification-service
               uri: lb://notification-service
               predicates:
-                - Path=/api/chat/**,/api/banners,/api/banners/**
+                - Path=/api/chat/**,/api/banners,/api/banners/**,/api/notifications,/api/notifications/read,/api/notifications/unread-count
               filters:
                 - name: ApiResponse
 

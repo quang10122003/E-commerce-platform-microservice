@@ -1,6 +1,10 @@
 package com.example.auth_service.application.service;
 
+import com.example.auth_service.application.DTO.event.ShopRequestApprovedEventDto;
+import com.example.auth_service.application.DTO.event.ShopRequestCreatedEventDto;
+import com.example.auth_service.application.DTO.event.ShopRequestRejectedEventDto;
 import com.example.auth_service.application.DTO.repone.AdminShopRequestResponse;
+import com.example.auth_service.application.constant.Constant;
 import com.example.auth_service.application.DTO.repone.ShopRequestResponse;
 import com.example.auth_service.application.DTO.request.CreateShopRequestRequest;
 import com.example.auth_service.application.error.AuthError;
@@ -10,10 +14,12 @@ import com.example.auth_service.application.port.in.CreateShopRequestUseCase;
 import com.example.auth_service.application.port.in.GetMyShopRequestUseCase;
 import com.example.auth_service.application.port.in.GetShopRequestsUseCase;
 import com.example.auth_service.application.port.in.RejectShopRequestUseCase;
+import com.example.auth_service.application.port.out.OutboxEventPort;
 import com.example.auth_service.application.port.out.RoleRepositoryPort;
 import com.example.auth_service.application.port.out.ShopRequestRepositoryPort;
 import com.example.auth_service.application.port.out.TokenServicePort;
 import com.example.auth_service.application.port.out.UserRepositoryPort;
+import com.example.auth_service.domain.model.OutboxEvent;
 import com.example.auth_service.domain.model.Role;
 import com.example.auth_service.domain.model.RoleEnum;
 import com.example.auth_service.domain.model.ShopRequest;
@@ -29,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -38,6 +45,7 @@ public class ShopRequestService implements CreateShopRequestUseCase, GetMyShopRe
     private final UserRepositoryPort userRepositoryPort;
     private final TokenServicePort tokenServicePort;
     private final RoleRepositoryPort roleRepositoryPort;
+    private final OutboxEventPort outboxEventPort;
     private final Clock clock;
 
     // Khóa dòng user để hai request nộp cùng lúc không vượt qua bước kiểm tra đơn đang chờ.
@@ -53,9 +61,11 @@ public class ShopRequestService implements CreateShopRequestUseCase, GetMyShopRe
         if (shopRequestRepositoryPort.existsPendingByUserId(userId)) {
             throw new BusinessException(AuthError.SHOP_REQUEST_PENDING_EXISTS);
         }
+        LocalDateTime now = LocalDateTime.now(clock);
         ShopRequest saved = shopRequestRepositoryPort.save(ShopRequest.create(userId, request.shopName(),
                 request.shopDescription(), request.shopPhone(), request.provinceCode(), request.provinceName(),
-                request.ward(), request.addressDetail(), LocalDateTime.now(clock)));
+                request.ward(), request.addressDetail(), now));
+        saveShopRequestCreatedEvent(saved, userId, now);
         log.info("Nộp đơn mở shop: user_id={}, request_id={}", userId, saved.getId());
         return ShopRequestResponse.from(saved, clock.getZone());
     }
@@ -107,6 +117,7 @@ public class ShopRequestService implements CreateShopRequestUseCase, GetMyShopRe
                 request.fullAddress(), request.getProvinceCode(), clock.instant());
         userRepositoryPort.save(user);
         shopRequestRepositoryPort.save(request);
+        saveShopRequestApprovedEvent(request, userId, now);
         log.info("Duyệt đơn mở shop: request_id={}, user_id={}, admin_id={}", requestId, userId, adminId);
         return adminView(requestId);
     }
@@ -117,10 +128,39 @@ public class ShopRequestService implements CreateShopRequestUseCase, GetMyShopRe
         Long adminId = currentUserId(authorizationHeader);
         ShopRequest request = shopRequestRepositoryPort.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new BusinessException(AuthError.SHOP_REQUEST_NOT_FOUND));
-        request.reject(adminId, reason, LocalDateTime.now(clock));
+        LocalDateTime now = LocalDateTime.now(clock);
+        request.reject(adminId, reason, now);
         shopRequestRepositoryPort.save(request);
+        saveShopRequestRejectedEvent(request, now);
         log.info("Từ chối đơn mở shop: request_id={}, user_id={}, admin_id={}", requestId, request.getUserId(), adminId);
         return adminView(requestId);
+    }
+
+    // Ghi cùng transaction duyệt đơn để chỉ báo cho người dùng khi đơn thật sự được duyệt.
+    private void saveShopRequestApprovedEvent(ShopRequest request, Long userId, LocalDateTime now) {
+        UUID eventId = UUID.randomUUID();
+        outboxEventPort.save(new OutboxEvent(eventId, Constant.USER, String.valueOf(userId),
+                ShopRequestApprovedEventDto.EVENT_TYPE,
+                new ShopRequestApprovedEventDto(eventId, ShopRequestApprovedEventDto.EVENT_TYPE, request.getId(),
+                        userId, request.getShopName(), now), now));
+    }
+
+    // Lấy lý do đã chuẩn hóa từ domain để thông báo khớp với dữ liệu đã lưu.
+    private void saveShopRequestRejectedEvent(ShopRequest request, LocalDateTime now) {
+        UUID eventId = UUID.randomUUID();
+        outboxEventPort.save(new OutboxEvent(eventId, Constant.USER, String.valueOf(request.getUserId()),
+                ShopRequestRejectedEventDto.EVENT_TYPE,
+                new ShopRequestRejectedEventDto(eventId, ShopRequestRejectedEventDto.EVENT_TYPE, request.getId(),
+                        request.getUserId(), request.getShopName(), request.getRejectReason(), now), now));
+    }
+
+    // Ghi event cùng transaction tạo đơn để notification chỉ phát khi yêu cầu đã được lưu thành công.
+    private void saveShopRequestCreatedEvent(ShopRequest request, Long userId, LocalDateTime now) {
+        UUID eventId = UUID.randomUUID();
+        outboxEventPort.save(new OutboxEvent(eventId, Constant.USER, String.valueOf(userId),
+                ShopRequestCreatedEventDto.EVENT_TYPE,
+                new ShopRequestCreatedEventDto(eventId, ShopRequestCreatedEventDto.EVENT_TYPE, request.getId(),
+                        userId, request.getShopName(), now), now));
     }
 
     private AdminShopRequestResponse adminView(Long requestId) {

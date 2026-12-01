@@ -4,6 +4,7 @@ import com.example.notification.application.dto.event.CheckoutFailedNotification
 import com.example.notification.application.dto.event.CheckoutSucceededNotification;
 import com.example.notification.application.dto.response.CheckoutFailedResponse;
 import com.example.notification.application.dto.response.CheckoutSucceededResponse;
+import com.example.notification.application.dto.response.SseEventResponse;
 import com.example.notification.application.port.in.CheckCheckoutNotificationAccessUseCase;
 import com.example.notification.application.port.out.NotificationStreamPort;
 import com.example.notification.application.port.out.client.CheckoutAccessPort;
@@ -25,14 +26,12 @@ public class CheckoutNotificationApplicationService implements CheckCheckoutNoti
     }
 
     public void notifyCheckoutSucceeded(CheckoutSucceededNotification event) {
-        CheckoutSucceededResponse response = CheckoutSucceededResponse.from(event);
-        notificationStreamPort.publish("checkout:" + event.checkoutId(), event.eventId(),
-                CheckoutSucceededNotification.EVENT_TYPE, response);
+        notificationStreamPort.publish("checkout:" + event.checkoutId(), new SseEventResponse<>(
+                CheckoutSucceededNotification.EVENT_TYPE, event.eventId(), CheckoutSucceededResponse.from(event)));
     }
 
     public void notifyCheckoutFailed(CheckoutFailedNotification event) {
-        CheckoutFailedResponse response = CheckoutFailedResponse.from(event);
-        notificationStreamPort.publish("checkout:" + event.checkoutId(), event.eventId(),
-                CheckoutFailedNotification.EVENT_TYPE, response);
+        notificationStreamPort.publish("checkout:" + event.checkoutId(), new SseEventResponse<>(
+                CheckoutFailedNotification.EVENT_TYPE, event.eventId(), CheckoutFailedResponse.from(event)));
     }
 }

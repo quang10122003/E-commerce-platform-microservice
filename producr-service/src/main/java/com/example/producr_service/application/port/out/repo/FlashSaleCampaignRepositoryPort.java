@@ -40,7 +40,7 @@ public interface FlashSaleCampaignRepositoryPort {
     Optional<FlashSaleCampaign> findByIdForShare(Long campaignId);
 
     // Không dùng dữ liệu đọc thiếu items để lưu aggregate vì có thể xóa đăng ký hiện có.
-    void save(FlashSaleCampaign campaign);
+    Long save(FlashSaleCampaign campaign);
 
     List<Long> findIdsDueForStatusTransition(LocalDateTime now);
 

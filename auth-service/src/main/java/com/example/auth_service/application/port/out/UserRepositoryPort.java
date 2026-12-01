@@ -26,6 +26,10 @@ public interface UserRepositoryPort {
     List<ShopStatusResponse> findShopStatuses(
             List<Long> shopIds, Boolean locked);
 
+    List<Long> findActiveBuyerUserIds();
+
+    List<Long> findActiveAdminUserIds();
+
     UserOverviewResponse getUserOverview();
 
     PageResponse<UserListResponse> findUsers(RoleEnum role, String keyword, Boolean locked, Boolean shopLocked, PageQuery pageQuery);

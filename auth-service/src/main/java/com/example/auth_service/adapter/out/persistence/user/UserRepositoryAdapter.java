@@ -61,6 +61,17 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public List<Long> findActiveBuyerUserIds() {
+        return userRepoJpa.findActiveBuyerUserIds(RoleEnum.ROLE_USER,
+                List.of(RoleEnum.ROLE_SHOP, RoleEnum.ROLE_ADMIN));
+    }
+
+    @Override
+    public List<Long> findActiveAdminUserIds() {
+        return userRepoJpa.findActiveAdminUserIds(RoleEnum.ROLE_ADMIN);
+    }
+
+    @Override
     public UserOverviewResponse getUserOverview() {
         return userMapper.toUserOverview(userRepoJpa.getUserOverview(RoleEnum.ROLE_SHOP));
     }

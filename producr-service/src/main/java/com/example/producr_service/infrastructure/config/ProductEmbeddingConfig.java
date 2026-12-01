@@ -36,9 +36,10 @@ public class ProductEmbeddingConfig {
     @Bean
     SyncProductSearchIndexUseCase syncProductSearchIndexUseCase(ProductRepositoryPort productRepositoryPort,
             ProductService productService, ProductEmbeddingService productEmbeddingService,
-            ProductSearchIndexPort productSearchIndexPort, ProductEmbeddingRepositoryPort productEmbeddingRepositoryPort) {
+            ProductSearchIndexPort productSearchIndexPort, ProductEmbeddingRepositoryPort productEmbeddingRepositoryPort,
+            @Value("${app.embedding.gemini.sync-delay}") Duration syncDelay) {
         return new ProductSearchIndexSyncService(productRepositoryPort, productService, productEmbeddingService,
-                productSearchIndexPort, productEmbeddingRepositoryPort);
+                productSearchIndexPort, productEmbeddingRepositoryPort, syncDelay);
     }
 
     @Bean

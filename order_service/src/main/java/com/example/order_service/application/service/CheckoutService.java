@@ -176,6 +176,11 @@ public class CheckoutService implements CreateCheckoutUseCase, GetCheckoutUseCas
         BigDecimal total = created.stream().map(Order::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         checkout.complete(total, LocalDateTime.now(clock));
         List<Long> orderIds = orders.saveAll(created);
+        List<CheckoutSucceededPayload.ShopOrderCreated> shopOrders = new ArrayList<>();
+        for (int index = 0; index < created.size(); index++) {
+            Order order = created.get(index);
+            shopOrders.add(new CheckoutSucceededPayload.ShopOrderCreated(orderIds.get(index), order.getShopId()));
+        }
         LocalDateTime now = LocalDateTime.now(clock);
         String paymentUrl = payment.map((Payment value) -> vnpayPaymentService.startPayment(value, checkout, now)).orElse(null);
 
@@ -185,7 +190,8 @@ public class CheckoutService implements CreateCheckoutUseCase, GetCheckoutUseCas
                 CheckoutSucceededPayload.EVENT_TYPE, checkout.getId(), checkout.getUserId(), checkout.getStatus(),
                 paymentMethod, orderIds, checkout.getTotalAmount(),
                 now.atZone(clock.getZone()).toOffsetDateTime(),
-                checkout.getBuyerEmailSnapshot(), checkout.getRecipientNameSnapshot(), paymentUrl, event.eventId());
+                checkout.getBuyerEmailSnapshot(), checkout.getRecipientNameSnapshot(), paymentUrl, event.eventId(),
+                shopOrders);
 
         outbox.save(new OutboxEventDto(eventId, Constant.CHECKOUT, checkout.getId().toString(),
                 payload.eventType(), payload, now));

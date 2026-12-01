@@ -12,10 +12,14 @@ public record CheckoutSucceededPayload(
         UUID eventId, String eventType, Long checkoutId, Long userId, CheckoutStatus checkoutStatus,
         CheckoutPaymentMethod paymentMethod, List<Long> orderIds, BigDecimal totalAmount,
         OffsetDateTime occurredAt, String buyerEmail, String buyerFullName, String urlPayment,
-        UUID inventorySucceededEventId) {
+        UUID inventorySucceededEventId, List<ShopOrderCreated> shopOrders) {
     public static final String EVENT_TYPE = "CHECKOUT_SUCCEEDED";
 
     public CheckoutSucceededPayload {
         orderIds = orderIds == null ? null : List.copyOf(orderIds);
+        shopOrders = shopOrders == null ? List.of() : List.copyOf(shopOrders);
+    }
+
+    public record ShopOrderCreated(Long orderId, Long shopId) {
     }
 }

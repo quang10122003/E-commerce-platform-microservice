@@ -18,6 +18,7 @@ import com.example.producr_service.application.port.in.GetShopFlashSaleProductsU
 import com.example.producr_service.application.port.out.client.CurrentUserPort;
 import com.example.producr_service.application.service.ProductService;
 import com.example.producr_service.application.service.ShopAccessService;
+import com.example.producr_service.application.port.out.outbox.OutboxPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import com.example.producr_service.application.service.FlashSaleItemService;
@@ -87,9 +88,9 @@ public class FlashSaleConfig {
     FlashSaleItemService flashSaleItemService(CurrentUserPort currentUser,
             FlashSaleCampaignRepositoryPort campaigns, FlashSaleItemRepositoryPort items, Clock clock,
             ProductVariantRepoPort productVariantRepoPort, VariantSaleResolver variantSaleResolver,
-            ShopAccessService shopAccessService) {
+            ShopAccessService shopAccessService, OutboxPort outboxPort) {
         return new FlashSaleItemService(currentUser, campaigns, items, clock, productVariantRepoPort,
-                variantSaleResolver, shopAccessService);
+                variantSaleResolver, shopAccessService, outboxPort);
     }
 
     @Bean
@@ -129,10 +130,11 @@ public class FlashSaleConfig {
             CurrentUserPort currentUserPort,
             FlashSaleCampaignRepositoryPort flashSaleCampaignRepositoryPort,
             Clock clock, ShopAccessService shopAccessService,
-            FlashSaleCampaignStatuRegistry flashSaleCampaignStatuRegistry
+            FlashSaleCampaignStatuRegistry flashSaleCampaignStatuRegistry,
+            OutboxPort outboxPort
     ) {
         return new FlashSaleCampaignService(currentUserPort, flashSaleCampaignRepositoryPort, clock, shopAccessService,
-                flashSaleCampaignStatuRegistry);
+                flashSaleCampaignStatuRegistry, outboxPort);
     }
 
     @Bean

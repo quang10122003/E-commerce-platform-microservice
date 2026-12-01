@@ -31,7 +31,7 @@ import com.example.order_service.application.service.VnpayIpnService;
 import com.example.order_service.application.port.in.ReconcileExpiredPaymentUseCase;
 import com.example.order_service.application.port.in.AutoCompleteOrderUseCase;
 import com.example.order_service.application.service.AutoCompleteOrderService;
-import com.example.order_service.application.service.UserOrderService;
+import com.example.order_service.application.service.OrderService;
 import com.example.order_service.application.service.ShopAnalyticsService;
 import com.example.order_service.application.service.OrderOverviewService;
 import com.example.order_service.application.port.out.repo.OrderOverviewQueryPort;
@@ -47,6 +47,7 @@ import com.example.order_service.application.strategy.outbox.CheckoutInventoryRe
 import com.example.order_service.application.strategy.outbox.CheckoutInventoryRollbackRequestedOutboxHandler;
 import com.example.order_service.application.strategy.outbox.OrderInventoryRollbackRequestedOutboxHandler;
 import com.example.order_service.application.strategy.outbox.OrderCancelledByShopOutboxHandler;
+import com.example.order_service.application.strategy.outbox.OrderCancelledByUserOutboxHandler;
 import com.example.order_service.application.strategy.outbox.OrderStatusChangedOutboxHandler;
 import com.example.order_service.application.strategy.outbox.CheckoutSucceededOutboxHandler;
 import com.example.order_service.application.strategy.outbox.CheckoutFailedOutboxHandler;
@@ -164,10 +165,10 @@ public class CheckoutConfig {
     }
 
     @Bean
-    UserOrderService userOrderService(CurrentUserPort currentUserPort, OrderRepoPort orderRepoPort,
-                                      CheckoutRepoPort checkoutRepoPort, ShopAvailabilityService shopAvailabilityService,
-                                      OutboxPort outboxPort, Clock clock) {
-        return new UserOrderService(currentUserPort, orderRepoPort, checkoutRepoPort, shopAvailabilityService,
+    OrderService userOrderService(CurrentUserPort currentUserPort, OrderRepoPort orderRepoPort,
+                                  CheckoutRepoPort checkoutRepoPort, ShopAvailabilityService shopAvailabilityService,
+                                  OutboxPort outboxPort, Clock clock) {
+        return new OrderService(currentUserPort, orderRepoPort, checkoutRepoPort, shopAvailabilityService,
                 outboxPort, clock);
     }
 
@@ -236,6 +237,11 @@ public class CheckoutConfig {
     @Bean
     EventHandler<OutboxEventDto> orderCancelledByShopOutboxHandler(OrderEventPublisherPort publisher) {
         return new OrderCancelledByShopOutboxHandler(publisher);
+    }
+
+    @Bean
+    EventHandler<OutboxEventDto> orderCancelledByUserOutboxHandler(OrderEventPublisherPort publisher) {
+        return new OrderCancelledByUserOutboxHandler(publisher);
     }
 
     // Phát event shop chuyển trạng thái đơn để Notification gửi mail cho người mua.

@@ -6,6 +6,7 @@ import com.example.auth_service.application.DTO.repone.UserLockResponse;
 import com.example.auth_service.application.DTO.repone.UserOverviewResponse;
 import com.example.auth_service.application.DTO.repone.UserListResponse;
 import com.example.auth_service.application.DTO.event.ShopLockChangedEventDto;
+import com.example.auth_service.application.DTO.event.UserLockChangedEventDto;
 import com.example.auth_service.application.DTO.event.UserDeletedEventDto;
 import com.example.auth_service.application.constant.Constant;
 import com.example.auth_service.application.port.in.DeleteUserUseCase;
@@ -68,8 +69,9 @@ public class UserService implements GetUsersUseCase, GetUserOverviewUseCase, Tog
         user.toggleUserLock();
         userRepositoryPort.save(user);
         boolean locked = user.isLocked();
-        if (user.isShopLock() && !shopWasLocked) {
-            saveShopLockChangedEvent(userId, true);
+        saveUserLockChangedEvent(userId, locked);
+        if (user.isShopLock() != shopWasLocked) {
+            saveShopLockChangedEvent(userId, user.isShopLock());
         }
         String key = AccessControlCacheKeys.userLocked(userId.toString());
         if (locked) {
@@ -141,5 +143,13 @@ public class UserService implements GetUsersUseCase, GetUserOverviewUseCase, Tog
         outboxEventPort.save(new OutboxEvent(eventId, Constant.USER, String.valueOf(shopId),
                 ShopLockChangedEventDto.EVENT_TYPE,
                 new ShopLockChangedEventDto(eventId, ShopLockChangedEventDto.EVENT_TYPE, shopId, locked, now), now));
+    }
+
+    private void saveUserLockChangedEvent(Long userId, boolean locked) {
+        UUID eventId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now(clock);
+        outboxEventPort.save(new OutboxEvent(eventId, Constant.USER, String.valueOf(userId),
+                UserLockChangedEventDto.EVENT_TYPE,
+                new UserLockChangedEventDto(eventId, UserLockChangedEventDto.EVENT_TYPE, userId, locked, now), now));
     }
 }

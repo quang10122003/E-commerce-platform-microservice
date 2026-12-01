@@ -2,6 +2,8 @@ package com.example.auth_service.adapter.in.rest;
 
 import com.example.auth_service.application.DTO.repone.ShopStatusResponse;
 import com.example.auth_service.application.port.in.GetShopStatusesUseCase;
+import com.example.auth_service.application.port.in.GetActiveBuyerUserIdsUseCase;
+import com.example.auth_service.application.port.in.GetActiveAdminUserIdsUseCase;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.auth_service.application.DTO.repone.PublicShopInfoResponse;
@@ -35,6 +37,8 @@ public class InternalUserController {
     private final InternalGetUserInfoUseCase internalGetUserInfoUseCase;
     private final GetPublicShopInfoUseCase getPublicShopInfoUseCase;
     private final GetShopStatusesUseCase getShopStatusesUseCase;
+    private final GetActiveBuyerUserIdsUseCase getActiveBuyerUserIdsUseCase;
+    private final GetActiveAdminUserIdsUseCase getActiveAdminUserIdsUseCase;
 
     @GetMapping("/shops/statuses")
     public List<ShopStatusResponse> getShopStatuses(
@@ -42,6 +46,16 @@ public class InternalUserController {
             @Size(max = 500) List<@NotNull @Positive Long> shopIds,
             @RequestParam(required = false) Boolean locked) {
         return getShopStatusesUseCase.getShopStatuses(shopIds, locked);
+    }
+
+    @GetMapping("/buyers/active-ids")
+    public List<Long> getActiveBuyerUserIds() {
+        return getActiveBuyerUserIdsUseCase.getActiveBuyerUserIds();
+    }
+
+    @GetMapping("/admins/active-ids")
+    public List<Long> getActiveAdminUserIds() {
+        return getActiveAdminUserIdsUseCase.getActiveAdminUserIds();
     }
 
     // Cần xác thực, không yêu cầu role; chỉ trả ID, tên theo lô để không lộ thông tin liên hệ khi hiển thị chat.

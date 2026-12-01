@@ -268,9 +268,8 @@ public class User {
             throw new BusinessException(DomainAuthError.ADMIN_LOCK_FORBIDDEN);
         }
         locked = !locked;
-        // Tài khoản bị khóa thì shop của nó cũng không được bán; mở khóa tài khoản không tự mở shop.
-        if (locked && isShop()) {
-            shopLock = true;
+        if (isShop()) {
+            shopLock = locked;
         }
     }
 

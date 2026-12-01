@@ -10,6 +10,9 @@ import com.example.producr_service.application.service.ProductOutboxStatusServic
 import com.example.producr_service.application.service.ProductEmbeddingService;
 import com.example.producr_service.application.service.ProductService;
 import com.example.producr_service.application.strategy.outbox.CheckoutInventorySucceededOutboxHandler;
+import com.example.producr_service.application.strategy.outbox.FlashSaleCampaignCreatedOutboxHandler;
+import com.example.producr_service.application.strategy.outbox.FlashSaleCampaignPublishedOutboxHandler;
+import com.example.producr_service.application.strategy.outbox.FlashSaleItemRegisteredOutboxHandler;
 import com.example.producr_service.application.strategy.outbox.CheckoutInventoryFailedOutboxHandler;
 import com.example.producr_service.application.strategy.outbox.CheckoutInventoryRolledBackOutboxHandler;
 import com.example.producr_service.application.port.out.kafka.ProductEventPublisherPort;
@@ -27,6 +30,21 @@ import java.util.List;
 
 @Configuration
 public class ProductOutboxConfig {
+    @Bean
+    EventHandler<OutboxEventDto> flashSaleCampaignCreatedOutboxHandler(ProductEventPublisherPort publisher) {
+        return new FlashSaleCampaignCreatedOutboxHandler(publisher);
+    }
+
+    @Bean
+    EventHandler<OutboxEventDto> flashSaleCampaignPublishedOutboxHandler(ProductEventPublisherPort publisher) {
+        return new FlashSaleCampaignPublishedOutboxHandler(publisher);
+    }
+
+    @Bean
+    EventHandler<OutboxEventDto> flashSaleItemRegisteredOutboxHandler(ProductEventPublisherPort publisher) {
+        return new FlashSaleItemRegisteredOutboxHandler(publisher);
+    }
+
     @Bean
     EventHandler<OutboxEventDto> checkoutInventorySucceededOutboxHandler(ProductEventPublisherPort publisher) {
         return new CheckoutInventorySucceededOutboxHandler(publisher);

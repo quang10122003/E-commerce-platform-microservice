@@ -70,7 +70,6 @@ public class ProductElasticsearchAdapter implements ProductSearchIndexPort {
         productSearchRepository.deleteById(productId);
     }
 
-//    hàm tìm kiếm của trang tìm kiếm user
     @Override
     public void ensureIndex() {
         IndexOperations indexOperations = elasticsearchOperations.indexOps(ProductSearchDocument.class);
@@ -78,7 +77,7 @@ public class ProductElasticsearchAdapter implements ProductSearchIndexPort {
             indexOperations.createWithMapping();
         }
     }
-
+    //    hàm tìm kiếm của trang tìm kiếm user
     @Override
     public ProductCatalogSearchResult search(ProductScrollFilter filter) {
         // Lấy dư một item để xác định còn batch kế tiếp hay không.

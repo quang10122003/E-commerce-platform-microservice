@@ -98,6 +98,24 @@ public interface UserRepoJpa extends JpaRepository<UserEntity, Long> {
             @Param("shopIds") List<Long> shopIds, @Param("filterIds") boolean filterIds,
             @Param("locked") Boolean locked, @Param("shopRole") RoleEnum shopRole);
 
+    @Query("""
+            select u.id from UserEntity u
+            where u.isLocked = false and u.deletedAt is null
+              and exists (select buyerRole.id from u.roles buyerRole where buyerRole.name = :buyerRole)
+              and not exists (select excludedRole.id from u.roles excludedRole where excludedRole.name in :excludedRoles)
+            order by u.id
+            """)
+    List<Long> findActiveBuyerUserIds(@Param("buyerRole") RoleEnum buyerRole,
+                                      @Param("excludedRoles") Collection<RoleEnum> excludedRoles);
+
+    @Query("""
+            select u.id from UserEntity u
+            where u.isLocked = false and u.deletedAt is null
+              and exists (select adminRole.id from u.roles adminRole where adminRole.name = :adminRole)
+            order by u.id
+            """)
+    List<Long> findActiveAdminUserIds(@Param("adminRole") RoleEnum adminRole);
+
     public Optional<UserEntity> findByEmail(String email);
 
     Optional<UserEntity> findByProviderId(String providerId);

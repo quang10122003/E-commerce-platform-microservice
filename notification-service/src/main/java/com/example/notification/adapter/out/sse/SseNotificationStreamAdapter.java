@@ -1,5 +1,6 @@
 package com.example.notification.adapter.out.sse;
 
+import com.example.notification.application.dto.response.SseEventResponse;
 import com.example.notification.application.port.out.NotificationStreamPort;
 import com.example.common.exception.BusinessException;
 import com.example.notification.application.error.NotificationError;
@@ -8,6 +9,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -92,8 +95,7 @@ public class SseNotificationStreamAdapter implements NotificationStreamPort {
         if (history != null) {
             for (CachedEvent event : history) {
                 if (replay) {
-                    send(key, emitter, SseEmitter.event().id(event.eventId().toString())
-                            .name(event.eventType()).data(event.data(), MediaType.APPLICATION_JSON));
+                    send(key, emitter, toSseEvent(event.event()));
                 } else if (event.eventId().equals(lastEventId)) {
                     replay = true;
                 }
@@ -103,38 +105,61 @@ public class SseNotificationStreamAdapter implements NotificationStreamPort {
     }
 
     @Override
-    public synchronized void publish(String key, UUID eventId, String eventType, Object data) {
-        if (eventType == null || !eventType.matches("[A-Za-z0-9_-]+") || "heartbeat".equals(eventType)) {
-            throw new IllegalArgumentException("Tên event SSE không hợp lệ hoặc dành riêng cho heartbeat");
-        }
+    public synchronized void publish(String key, SseEventResponse<?> event) {
         Objects.requireNonNull(key);
-        Objects.requireNonNull(eventId);
-        Objects.requireNonNull(data);
+        Objects.requireNonNull(event);
+        UUID eventId = event.eventId();
         Instant now = clock.instant();
 
         // lấy lịch sử
         Deque<CachedEvent> history = eventHistory.computeIfAbsent(key, historyKey -> new ArrayDeque<>());
 
         // xóa các event hết hạn
-        history.removeIf(event -> !event.expiresAt().isAfter(now));
-        if (history.stream().anyMatch(event -> event.eventId().equals(eventId))) {
+        history.removeIf(cached -> !cached.expiresAt().isAfter(now));
+        if (history.stream().anyMatch(cached -> cached.eventId().equals(eventId))) {
             return;
         }
         // lưu cache lịch sử data và k có quá replayMaxEvents
-        history.addLast(new CachedEvent(eventId, eventType, data, now.plus(replayTtl)));
+        history.addLast(new CachedEvent(event, now.plus(replayTtl)));
         while (history.size() > replayMaxEvents) {
             history.removeFirst();
         }
         // lấy các kết nối và gửi data
         List<SseEmitter> emitters = connections.get(key);
         log.info("Phát SSE: key={}, event_id={}, event_type={}, connection_count={}",
-                key, eventId, eventType, emitters == null ? 0 : emitters.size());
+                key, eventId, event.eventType(), emitters == null ? 0 : emitters.size());
         if (emitters != null) {
             for (SseEmitter emitter : emitters) {
-                send(key, emitter, SseEmitter.event().id(eventId.toString()).name(eventType)
-                        .data(data, MediaType.APPLICATION_JSON));
+                send(key, emitter, toSseEvent(event));
             }
         }
+    }
+
+    @Override
+    public void publishAfterCommit(String key, SseEventResponse<?> event) {
+        Objects.requireNonNull(key);
+        Objects.requireNonNull(event);
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || !TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new IllegalStateException("Phát SSE sau commit yêu cầu transaction đang hoạt động");
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                // Dữ liệu đã commit nên lỗi SSE chỉ ghi log; client tải lại qua REST khi kết nối lại.
+                try {
+                    publish(key, event);
+                } catch (RuntimeException exception) {
+                    log.error("Phát SSE sau commit thất bại: key={}, event_id={}, event_type={}",
+                            key, event.eventId(), event.eventType(), exception);
+                }
+            }
+        });
+    }
+
+    // Không đặt tên event SSE để FE nhận mọi loại qua một onmessage và điều phối theo eventType trong envelope.
+    private SseEmitter.SseEventBuilder toSseEvent(SseEventResponse<?> event) {
+        return SseEmitter.event().id(event.eventId().toString()).data(event, MediaType.APPLICATION_JSON);
     }
 
     @Scheduled(fixedDelayString = "${app.sse.heartbeat-interval-ms}")
@@ -168,5 +193,9 @@ public class SseNotificationStreamAdapter implements NotificationStreamPort {
         }
     }
 
-    private record CachedEvent(UUID eventId, String eventType, Object data, Instant expiresAt) {}
+    private record CachedEvent(SseEventResponse<?> event, Instant expiresAt) {
+        UUID eventId() {
+            return event.eventId();
+        }
+    }
 }

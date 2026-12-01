@@ -99,17 +99,17 @@ Elasticsearch chỉ tự cập nhật khi sản phẩm được tạo hoặc s�
 2. Gọi API đồng bộ qua Gateway:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/products/search-index/sync -TimeoutSec 900
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/products/search-index/sync
 ```
 
-Kết quả trả về số sản phẩm đã đồng bộ và danh sách sản phẩm lỗi:
+API trả về ngay (`202 Accepted`), việc đồng bộ chạy nền trong product-service. Nếu đang có một lượt chạy, API trả `409`. Khi xong, log product-service ghi số sản phẩm đã đồng bộ và danh sách id lỗi:
 
-```json
-{ "totalProducts": 500, "syncedProducts": 500, "failedProductIds": [] }
+```powershell
+docker compose logs -f product-service | Select-String "đồng bộ"
 ```
 
 - API tạo lại hai index `product_search` và `product_embedding` theo đúng mapping nếu chưa có, rồi đồng bộ toàn bộ sản phẩm từ MySQL.
-- Embedding được tạo bằng Gemini nên lần đầu có thể mất vài phút. Gemini giới hạn số lần gọi (lỗi 429) nên có thể có sản phẩm nằm trong `failedProductIds`; gọi lại API thì chỉ những sản phẩm này được tạo embedding lại, sản phẩm không đổi nội dung sẽ được bỏ qua.
+- Embedding được tạo bằng Gemini. Mỗi lần gọi Gemini cách nhau `GEMINI_SYNC_DELAY` (mặc định `1s`) để tránh lỗi 429, nên lần đầu với 500 sản phẩm mất khoảng 10 phút. Nếu vẫn có sản phẩm lỗi (`failed_product_ids` trong log), gọi lại API thì chỉ những sản phẩm này được tạo embedding lại, sản phẩm không đổi nội dung sẽ được bỏ qua và không phải chờ.
 - Nếu nhận lỗi 503 hoặc 500 ngay sau khi khởi động, Gateway có thể chưa nhận ra product-service; chờ thêm khoảng 30 giây rồi gọi lại.
 - Kiểm tra số tài liệu trong index: `Invoke-RestMethod http://localhost:9200/product_search/_count`.
 

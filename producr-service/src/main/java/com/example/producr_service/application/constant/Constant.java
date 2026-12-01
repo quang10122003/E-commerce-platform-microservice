@@ -17,6 +17,7 @@ public final class Constant {
     public static final String PRODUCT = "Product";
     public static final String VARIANT = "Variant";
     public static final String CATEGORY = "Category";
+    public static final String FLASH_SALE_CAMPAIGN = "FlashSaleCampaign";
     // toppic của producr service
     public static final String PRODUCT_EVENTS_TOPIC = "product-service.events";
     public static final String ORDER_EVENTS_TOPIC = "order-service.events";

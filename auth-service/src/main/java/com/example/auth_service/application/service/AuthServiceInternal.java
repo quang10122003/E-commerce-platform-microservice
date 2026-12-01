@@ -2,6 +2,8 @@ package com.example.auth_service.application.service;
 
 import com.example.auth_service.application.DTO.repone.ShopStatusResponse;
 import com.example.auth_service.application.port.in.GetShopStatusesUseCase;
+import com.example.auth_service.application.port.in.GetActiveBuyerUserIdsUseCase;
+import com.example.auth_service.application.port.in.GetActiveAdminUserIdsUseCase;
 import com.example.auth_service.application.DTO.repone.ShopAddressView;
 import com.example.auth_service.application.DTO.repone.PublicShopInfoResponse;
 import com.example.auth_service.application.DTO.repone.ShopInfoResponse;
@@ -27,7 +29,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE,makeFinal = true)
 public class AuthServiceInternal implements InternalGetUserInfoUseCase, GetPublicShopInfoUseCase,
-        GetShopStatusesUseCase {
+        GetShopStatusesUseCase, GetActiveBuyerUserIdsUseCase, GetActiveAdminUserIdsUseCase {
     TokenServicePort tokenServicePort;
     UserRepositoryPort userRepositoryPort;
 
@@ -36,6 +38,18 @@ public class AuthServiceInternal implements InternalGetUserInfoUseCase, GetPubli
     public List<ShopStatusResponse> getShopStatuses(
             List<Long> shopIds, Boolean locked) {
         return userRepositoryPort.findShopStatuses(shopIds == null ? null : shopIds.stream().distinct().toList(), locked);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> getActiveBuyerUserIds() {
+        return userRepositoryPort.findActiveBuyerUserIds();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> getActiveAdminUserIds() {
+        return userRepositoryPort.findActiveAdminUserIds();
     }
 
     // Avatar theo lô cho service khác (vd. danh sách đánh giá); user chưa có avatar thì không có trong kết quả.

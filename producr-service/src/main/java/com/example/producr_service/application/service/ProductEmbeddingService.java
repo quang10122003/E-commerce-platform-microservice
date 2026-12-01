@@ -30,18 +30,19 @@ public class ProductEmbeddingService {
     private final ProductRepositoryPort productRepositoryPort;
     private final HtmlTextExtractorPort htmlTextExtractorPort;
 
-    public void syncLatest(Long productId) {
+    // Trả về true khi đã gọi API embedding, để luồng đồng bộ hàng loạt biết lúc nào cần giãn nhịp gọi.
+    public boolean syncLatest(Long productId) {
         Optional<Product> product = productRepositoryPort.findById(productId);
         if (product.isEmpty()) {
             log.info("Bỏ qua đồng bộ embedding vì sản phẩm đã bị xóa productId={}", productId);
-            return;
+            return false;
         }
         // Đọc trạng thái hiện tại để retry không dùng nội dung cũ chụp trong event.
-        sync(buildContent(product.get()));
+        return sync(buildContent(product.get()));
     }
 
     // lấy data và check điệu liện hash để call api tạo vector
-    private void sync(ProductEmbeddingContent content) {
+    private boolean sync(ProductEmbeddingContent content) {
         boolean unchanged = productEmbeddingRepositoryPort
                 .findContentHashByProductId(content.productId())
                 .filter(content.contentHash()::equals)
@@ -49,7 +50,7 @@ public class ProductEmbeddingService {
 
         if (unchanged) {
             log.info("Bỏ qua tạo embedding vì nội dung không đổi productId={}", content.productId());
-            return;
+            return false;
         }
 
         List<Float> vector = textEmbeddingPort.embed(content.text());
@@ -59,6 +60,7 @@ public class ProductEmbeddingService {
 
         log.info("Đã lưu embedding sản phẩm productId={}, contentHash={}",
                 content.productId(), content.contentHash());
+        return true;
     }
 
     private ProductEmbeddingContent buildContent(Product product) {

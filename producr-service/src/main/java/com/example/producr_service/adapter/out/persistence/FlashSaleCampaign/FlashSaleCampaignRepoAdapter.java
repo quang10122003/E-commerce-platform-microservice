@@ -120,15 +120,14 @@ public class FlashSaleCampaignRepoAdapter implements FlashSaleCampaignRepository
 
     // Phải giữ entity đang quản lý để không tạo lại ID hoặc mất lịch sử của item.
     @Override
-    public void save(FlashSaleCampaign campaign) {
+    public Long save(FlashSaleCampaign campaign) {
         if (campaign.getId() == null) {
-            flashSaleCampaignJpa.save(flashSaleCampaignMapper.toEntity(campaign, productVariantJpa::getReferenceById));
-            return;
+            return flashSaleCampaignJpa.save(flashSaleCampaignMapper.toEntity(campaign, productVariantJpa::getReferenceById)).getId();
         }
         FlashSaleCampaignEntity entity = flashSaleCampaignJpa.findById(campaign.getId())
                 .orElseThrow(() -> new IllegalStateException("Chương trình đã tải không còn tồn tại"));
         flashSaleCampaignMapper.updateEntity(campaign, entity, productVariantJpa::getReferenceById);
-        flashSaleCampaignJpa.save(entity);
+        return flashSaleCampaignJpa.save(entity).getId();
     }
 
     // Chỉ đọc ID để lỗi dữ liệu của một chương trình không chặn cả lượt job.

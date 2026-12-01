@@ -114,6 +114,8 @@ app:
       api-key: ${GEMINI_API_KEY}
       connect-timeout: 5s
       read-timeout: 30s
+      # Khoảng nghỉ giữa các lần gọi Gemini khi đồng bộ hàng loạt, tránh lỗi 429 giới hạn tần suất.
+      sync-delay: ${GEMINI_SYNC_DELAY:1s}
   recommendation:
     top-selling:
       cache-ttl: 1h

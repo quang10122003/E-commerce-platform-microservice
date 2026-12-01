@@ -4,6 +4,7 @@ import com.example.common.exception.BusinessException;
 import com.example.order_service.application.constant.Constant;
 import com.example.order_service.application.dto.event.CheckoutSucceededPayload;
 import com.example.order_service.application.dto.event.OrderCancelledByShopPayload;
+import com.example.order_service.application.dto.event.OrderCancelledByUserPayload;
 import com.example.order_service.application.dto.event.OrderStatusChangedPayload;
 import com.example.order_service.application.dto.order.UserOrderItemView;
 import com.example.order_service.application.dto.order.UserOrderView;
@@ -46,7 +47,7 @@ import com.example.common.response.PageQuery;
 
 @Slf4j
 @RequiredArgsConstructor
-public class UserOrderService implements GetMyOrdersUseCase, CancelMyOrderUseCase, GetShopOrdersUseCase,
+public class OrderService implements GetMyOrdersUseCase, CancelMyOrderUseCase, GetShopOrdersUseCase,
         CancelShopOrderUseCase, AdvanceShopOrderUseCase {
 
     private final CurrentUserPort currentUserPort;
@@ -107,9 +108,10 @@ public class UserOrderService implements GetMyOrdersUseCase, CancelMyOrderUseCas
         LocalDateTime now = LocalDateTime.now(clock);
         order.cancelByUser(reason, now);
         orderRepoPort.saveStatus(List.of(order));
-        UUID eventId = requestInventoryRollback(order, now);
-        log.info("User đã hủy đơn và yêu cầu hoàn tồn kho: order_id={}, checkout_id={}, reason={}, event_id={}",
-                order.getId(), order.getCheckoutId(), reason, eventId);
+        UUID rollbackEventId = requestInventoryRollback(order, now);
+        UUID notificationEventId = publishCancelledByUser(order, now);
+        log.info("User đã hủy đơn và yêu cầu hoàn tồn kho: order_id={}, checkout_id={}, reason={}, rollback_event_id={}, notification_event_id={}",
+                order.getId(), order.getCheckoutId(), reason, rollbackEventId, notificationEventId);
     }
 
     // Kiểm tra khóa shop trước khi lock đơn để không giữ khóa DB trong lúc gọi Auth Service.
@@ -125,9 +127,9 @@ public class UserOrderService implements GetMyOrdersUseCase, CancelMyOrderUseCas
         order.cancelByShop(reason, now);
         orderRepoPort.saveStatus(List.of(order));
         UUID rollbackEventId = requestInventoryRollback(order, now);
-        UUID mailEventId = publishCancelledByShop(order, now);
-        log.info("Shop đã hủy đơn: order_id={}, checkout_id={}, reason={}, rollback_event_id={}, mail_event_id={}",
-                order.getId(), order.getCheckoutId(), reason, rollbackEventId, mailEventId);
+        UUID notificationEventId = publishCancelledByShop(order, now);
+        log.info("Shop đã hủy đơn: order_id={}, checkout_id={}, reason={}, rollback_event_id={}, notification_event_id={}",
+                order.getId(), order.getCheckoutId(), reason, rollbackEventId, notificationEventId);
     }
 
     // Shop chuyển đơn sang bước kế tiếp; domain quyết định bước và kiểm tra currentStatus còn đúng.
@@ -167,8 +169,17 @@ public class UserOrderService implements GetMyOrdersUseCase, CancelMyOrderUseCas
         Checkout checkout = findCheckout(order);
         UUID eventId = UUID.randomUUID();
         OrderCancelledByShopPayload event = new OrderCancelledByShopPayload(eventId, OrderCancelledByShopPayload.EVENT_TYPE,
-                order.getId(), order.getCheckoutId(), order.getShopNameSnapshot(), checkout.getBuyerEmailSnapshot(),
+                order.getId(), order.getCheckoutId(), checkout.getUserId(), order.getShopNameSnapshot(), checkout.getBuyerEmailSnapshot(),
                 checkout.getRecipientNameSnapshot(), order.getCancelReason(), order.getTotalAmount(),
+                order.getCancelledAt().atZone(clock.getZone()).toOffsetDateTime());
+        outboxPort.save(new OutboxEventDto(eventId, Constant.ORDER, order.getId().toString(), event.eventType(), event, now));
+        return eventId;
+    }
+
+    private UUID publishCancelledByUser(Order order, LocalDateTime now) {
+        UUID eventId = UUID.randomUUID();
+        OrderCancelledByUserPayload event = new OrderCancelledByUserPayload(eventId,
+                OrderCancelledByUserPayload.EVENT_TYPE, order.getId(), order.getShopId(), order.getCancelReason(),
                 order.getCancelledAt().atZone(clock.getZone()).toOffsetDateTime());
         outboxPort.save(new OutboxEventDto(eventId, Constant.ORDER, order.getId().toString(), event.eventType(), event, now));
         return eventId;

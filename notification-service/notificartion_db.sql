@@ -60,3 +60,23 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     INDEX idx_chat_messages_conversation_created (conversation_id, created_at),
     INDEX idx_chat_messages_conversation_read (conversation_id, is_read)
     ) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    event_id CHAR(36) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    content VARCHAR(1000) NOT NULL,
+    reference_type VARCHAR(30) NULL,
+    reference_id BIGINT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    occurred_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    PRIMARY KEY (id),
+
+    UNIQUE KEY uk_notifications_user_event (user_id, event_id),
+    INDEX idx_notifications_user_occurred (user_id, occurred_at DESC, id DESC),
+    INDEX idx_notifications_user_read (user_id, is_read)
+    ) ENGINE = InnoDB;

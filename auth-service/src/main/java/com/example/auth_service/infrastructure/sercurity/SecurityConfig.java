@@ -43,6 +43,8 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_GET_ENDPOINTS = {
             "/api/internal/shops/statuses",
+            "/api/internal/buyers/active-ids",
+            "/api/internal/admins/active-ids",
             "/api/internal/shops/{shopId}/info"
     };
 

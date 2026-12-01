@@ -7,10 +7,14 @@ import com.example.producr_service.domain.model.FlashSaleCampaignStatus;
 import com.example.common.exception.BusinessException;
 import com.example.producr_service.application.dto.request.*;
 import com.example.producr_service.application.dto.response.*;
+import com.example.producr_service.application.dto.outbox.FlashSaleItemRegisteredOutboxPayload;
 import com.example.producr_service.application.error.ProductError;
 import com.example.producr_service.application.port.in.*;
 import com.example.producr_service.application.port.out.client.CurrentUserPort;
+import com.example.producr_service.application.port.out.outbox.OutboxPort;
 import com.example.producr_service.application.port.out.repo.*;
+import com.example.producr_service.application.dto.outbox.OutboxEventDto;
+import com.example.producr_service.application.constant.Constant;
 import com.example.producr_service.domain.service.FlashSaleRules;
 import com.example.producr_service.domain.model.ProductStatus;
 import java.time.Clock;
@@ -20,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -38,6 +43,7 @@ public class FlashSaleItemService implements UpdateFlashSaleItemStatusUseCase, R
      ProductVariantRepoPort productVariantRepoPort;
      VariantSaleResolver variantSaleResolver;
      ShopAccessService shopAccessService;
+     OutboxPort outboxPort;
 
     @Override
     @Transactional
@@ -115,9 +121,15 @@ public class FlashSaleItemService implements UpdateFlashSaleItemStatusUseCase, R
 
         FlashSaleVariantSnapshot variant = ownedVariant(request.variantId(), shopId);
         LocalDateTime now = LocalDateTime.now(clock);
-        campaign.addItem(variant.toRegistrationVariant(),
+        FlashSaleItem item = campaign.addItem(variant.toRegistrationVariant(),
                 request.discountPercent(), request.registeredQuantity(), now);
         flashSaleCampaignRepositoryPort.save(campaign);
+        UUID eventId = UUID.randomUUID();
+        FlashSaleItemRegisteredOutboxPayload event = new FlashSaleItemRegisteredOutboxPayload(
+                eventId, FlashSaleItemRegisteredOutboxPayload.EVENT_TYPE, campaignId, shopId, item.variantId(),
+                item.productName(), item.discountPercent(), item.registeredQuantity(), now);
+        outboxPort.save(new OutboxEventDto(eventId, Constant.FLASH_SALE_CAMPAIGN, String.valueOf(campaignId),
+                event.eventType(), event, now));
     }
 
     @Override
